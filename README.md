@@ -26,13 +26,13 @@ The solution is decoupled into three primary layers:
 | `Distance <= 15m` AND `Speed >= 50 km/h` | `Warning` | High closure speed / braking caution |
 | Otherwise | `Safe` | Standard operational bounds |
 
-## Getting Started
+## CSV Data Format
 
-### Prerequisites
-* Visual Studio 2022 / 2019 with `.NET desktop development` workload installed.
-* .NET Framework runtime environment.
+The CSV ingestion parser expects comma-separated telemetry streams formatted as follows:
 
-### Running the Application
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/vantohi923/AutomotiveTelemetrySystem.git](https://github.com/vantohi923/AutomotiveTelemetrySystem.git)
+```csv
+TimestampSeconds,DistanceMeters,SpeedKmph
+1,35.0,50.0
+2,22.0,52.0
+3,14.0,55.0
+4,3.5,40.0
