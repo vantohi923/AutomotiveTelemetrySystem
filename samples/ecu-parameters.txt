@@ -1,0 +1,2 @@
+# Valid file: the values of all three parameters are updated.
+SW Version = 1235; HW Version = 5679; Serial No = ABC124

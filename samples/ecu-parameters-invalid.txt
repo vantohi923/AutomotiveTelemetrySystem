@@ -1,0 +1,8 @@
+# File with mistakes on purpose: the import must report every one of them and change nothing.
+SW Version = 9999
+HW Version
+Serial No =
+SW Version = 1111
+Engine Temp = 90
+Max Speed = fast
+ABS Enabled = maybe
