@@ -19,7 +19,7 @@ Utilizatorul poate:
 3. [Structura proiectului](#3-structura-proiectului)
 4. [Diagrama de clase](#4-diagrama-de-clase)
 5. [Ce se întâmplă când apăs „Save”](#5-ce-se-întâmplă-când-apăs-save)
-6. [Stocarea în memorie](#6-stocarea-în-memorie)
+6. [Stocarea: în memorie și în SQLite](#6-stocarea-în-memorie-și-în-sqlite)
 7. [Validări la adăugare și editare](#7-validări-la-adăugare-și-editare)
 8. [Detectarea suprapunerilor (overlap)](#8-detectarea-suprapunerilor-overlap)
 9. [Încărcarea din fișier](#9-încărcarea-din-fișier)
@@ -98,6 +98,10 @@ AutomotiveTelemetrySystem.sln
 │   │   └── AddressParser.cs             transformă "0x1000" în număr
 │   ├── Telemetry/                 analiza distanță/viteză
 │   └── Utils/StringUtils.cs       RemoveDuplicates
+├── TelemetryCore.Data/            salvarea în SQLite, cu Entity Framework Core
+│   ├── ParameterRecord.cs         un rând din tabelul Parameters
+│   ├── EcuDbContext.cs            tabelul, cheia și regulile coloanelor
+│   └── SqliteParameterRepository.cs   implementează IParameterRepository
 ├── AutomotiveTelemetryUI/         ferestrele Windows Forms
 │   ├── Program.cs                 punctul de pornire
 │   ├── MainForm.cs                fereastra principală
@@ -107,8 +111,9 @@ AutomotiveTelemetrySystem.sln
 └── samples/                       fișiere de încercat
 ```
 
-**De ce sunt trei proiecte?** Interfața depinde de logică, dar logica nu știe nimic despre interfață.
-Așa pot testa logica fără să deschid ferestre și pot schimba Windows Forms cu WPF fără să rescriu regulile.
+**De ce sunt patru proiecte?** Interfața și baza de date depind de logică, dar logica nu știe nimic despre ele.
+Așa pot testa logica fără să deschid ferestre și pot schimba Windows Forms cu WPF, sau SQLite cu altă bază de date,
+fără să rescriu regulile.
 
 Fișierele `*.Designer.cs` conțin doar poziția și aspectul controalelor. Visual Studio le modifică atunci când
 lucrezi în editorul vizual.
@@ -152,6 +157,7 @@ classDiagram
         +Remove(name) bool
     }
     class InMemoryParameterRepository
+    class SqliteParameterRepository
     class ParameterFileParser {
         <<static>>
         +Parse(text, errors) List~ParameterFileEntry~
@@ -172,6 +178,7 @@ classDiagram
     EcuParameter <|-- IntegerParameter
     EcuParameter <|-- BooleanParameter
     IParameterRepository <|.. InMemoryParameterRepository
+    IParameterRepository <|.. SqliteParameterRepository
     InMemoryParameterRepository o-- EcuParameter
     EcuParameterService --> IParameterRepository
     EcuParameterService --> ParameterValidator
@@ -205,7 +212,16 @@ Cum se citesc săgețile:
 
 Interfața nu conține reguli de business. Dacă aș face și o aplicație web, ar folosi același serviciu.
 
-## 6. Stocarea în memorie
+## 6. Stocarea: în memorie și în SQLite
+
+Există două implementări ale aceleiași interfețe, `IParameterRepository`:
+
+| Clasă | Unde ține datele | Folosită de |
+|---|---|---|
+| `InMemoryParameterRepository` | un `Dictionary`, se pierde la închidere | testele serviciului (rapide, fără fișiere) |
+| `SqliteParameterRepository` | fișierul `%LOCALAPPDATA%\AutomotiveTelemetry\ecu-parameters.db` | aplicația |
+
+### În memorie
 
 Parametrii sunt într-un `Dictionary<string, EcuParameter>`, cu numele drept cheie.
 
@@ -218,7 +234,29 @@ Parametrii sunt într-un `Dictionary<string, EcuParameter>`, cu numele drept che
 **Dezavantajul:** un `Dictionary` nu garantează ordinea, așa că `GetAll()` sortează după adresă.
 
 **De ce există interfața `IParameterRepository`?** Serviciul nu știe unde sunt datele. Pentru o bază de date
-aș scrie o clasă nouă, care implementează interfața, și aș schimba o singură linie în `Program.cs`.
+am scris o clasă nouă, `SqliteParameterRepository`, și am schimbat o singură linie în `Program.cs`.
+
+### În SQLite, cu Entity Framework Core
+
+`TelemetryCore.Data` e un proiect separat, ca logica să nu depindă de Entity Framework.
+
+- **Un rând nu e un `EcuParameter`.** `EcuParameter` e imutabil și are trei subclase; un rând din tabel e simplu și are
+  setteri. `ParameterRecord` e rândul, iar repository-ul le transformă unul în altul, cu `EcuParameterFactory`.
+- **Numele e cheia, cu `COLLATE NOCASE`.** Ca în `Dictionary`, `SW Version` și `sw version` sunt același nume, iar baza
+  de date refuză al doilea.
+- **Tipul e salvat ca text** (`Integer`), nu ca număr: tabelul se citește ușor, iar dacă reordonez `enum`-ul, rândurile
+  vechi nu își schimbă sensul.
+- **Un `DbContext` scurt pentru fiecare operație**, deschis și închis în aceeași metodă: nu păstrez stare între apeluri.
+- **`EnsureCreated()`** creează fișierul și tabelul la prima pornire. Ajunge pentru un singur tabel; dacă structura s-ar
+  schimba des, următorul pas ar fi migrările EF Core.
+- Parametrii de exemplu se adaugă doar când baza e goală, deci nu se dublează la fiecare pornire.
+
+**Ce n-a mers: un bug ascuns de stocarea în memorie.** La editare, serviciul scotea parametrul vechi din comparație cu
+`p != current`, adică după **referință**. În memorie, `Find()` și `GetAll()` întorc exact aceleași obiecte, deci mergea.
+SQLite creează obiecte noi la fiecare citire, așa că parametrul rămânea în listă și „exista deja”: **orice editare era
+refuzată**. Testul `Service_UpdateAndImport_WorkOnTheDatabase` a prins bug-ul; acum comparația se face după nume.
+
+Testele pentru SQLite (`SqliteParameterRepositoryTests`) folosesc câte un fișier temporar și îl șterg la final.
 
 **De ce este `EcuParameter` imutabil** (proprietăți doar cu `get`)? Nimeni nu poate scrie
 `parameter.Length = -5` ocolind validarea. Ca să modific ceva, creez un obiect nou și îl trec prin serviciu.
@@ -427,7 +465,8 @@ Graficul este desenat cu biblioteca `ScottPlot`. Prima variantă folosea `LiveCh
 ## 15. Întrebări de interviu
 
 **Povestește-mi despre proiect.**
-Este o aplicație Windows Forms care gestionează parametrii unui ECU. Are trei proiecte: logica, interfața și testele.
+Este o aplicație Windows Forms care gestionează parametrii unui ECU. Are patru proiecte: logica, salvarea în SQLite,
+interfața și testele.
 Partea interesantă este validarea: doi parametri nu au voie să ocupe aceeași zonă de memorie.
 
 **De ce clasă abstractă și nu interfață pentru `EcuParameter`?**
@@ -463,8 +502,9 @@ pe Linux și macOS. Proiectul a pornit pe .NET Framework 4.7.2 și l-am mutat pe
 
 ## 16. Limitări și ce aș adăuga
 
-- Datele sunt doar în memorie: la închidere se pierd, iar la pornire apar cinci parametri de exemplu.
-  Următorul pas ar fi un repository care salvează în fișier sau în SQLite.
+- Importul din fișier verifică totul înainte să schimbe ceva, dar apoi salvează valorile una câte una, fără o tranzacție.
+  Dacă discul cedează exact la mijloc, o parte din valori ar fi salvate. Următorul pas: o tranzacție în repository.
+- Baza de date se creează cu `EnsureCreated()`, fără migrări.
 - Aplicația nu comunică cu un ECU real; lucrează doar cu lista de parametri.
 - O valoare din fișier nu poate conține `;`, pentru că este separator.
 - Cititorul CSV din tabul Telemetry sare peste liniile cu mai puțin de trei coloane, fără mesaj.

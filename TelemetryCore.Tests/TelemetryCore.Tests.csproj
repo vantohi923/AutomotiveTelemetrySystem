@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TelemetryCore\TelemetryCore.csproj" />
+    <ProjectReference Include="..\TelemetryCore.Data\TelemetryCore.Data.csproj" />
   </ItemGroup>
 
 </Project>

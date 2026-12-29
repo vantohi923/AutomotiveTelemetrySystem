@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Separate project: the logic (TelemetryCore) does not know that a database exists. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>TelemetryCore.Data</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TelemetryCore\TelemetryCore.csproj" />
+  </ItemGroup>
+
+</Project>

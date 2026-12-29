@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TelemetryCore", "TelemetryC
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TelemetryCore.Tests", "TelemetryCore.Tests\TelemetryCore.Tests.csproj", "{8555D278-C118-4A3C-B945-E3D0E0D48BC3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TelemetryCore.Data", "TelemetryCore.Data\TelemetryCore.Data.csproj", "{8ED3B0FF-21B9-41C4-93A8-11A3731F5948}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{8555D278-C118-4A3C-B945-E3D0E0D48BC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8555D278-C118-4A3C-B945-E3D0E0D48BC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8555D278-C118-4A3C-B945-E3D0E0D48BC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8ED3B0FF-21B9-41C4-93A8-11A3731F5948}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8ED3B0FF-21B9-41C4-93A8-11A3731F5948}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8ED3B0FF-21B9-41C4-93A8-11A3731F5948}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8ED3B0FF-21B9-41C4-93A8-11A3731F5948}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

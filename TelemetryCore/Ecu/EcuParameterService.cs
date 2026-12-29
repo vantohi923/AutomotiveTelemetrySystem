@@ -47,7 +47,10 @@ namespace TelemetryCore.Ecu
             EcuParameter current = _repository.Find(currentName);
             if (current == null) return OperationResult.Fail($"Parameter '{currentName}' does not exist.");
 
-            IEnumerable<EcuParameter> others = _repository.GetAll().Where(p => p != current);
+            // Compare by name, not by reference: a database repository returns new objects
+            // at every read, so "p != current" would keep the parameter and it would conflict with itself.
+            IEnumerable<EcuParameter> others = _repository.GetAll()
+                .Where(p => !string.Equals(p.Name, current.Name, StringComparison.OrdinalIgnoreCase));
             List<string> errors = _validator.Validate(updated, others);
             if (errors.Count > 0) return new OperationResult(errors);
 
