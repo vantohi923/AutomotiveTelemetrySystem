@@ -1,5 +1,7 @@
 # ECU Parameter Manager & Automotive Telemetry
 
+[![CI](https://github.com/vantohi923/AutomotiveTelemetrySystem/actions/workflows/ci.yml/badge.svg)](https://github.com/vantohi923/AutomotiveTelemetrySystem/actions/workflows/ci.yml)
+
 Aplicație desktop **C# / .NET 8 (Windows Forms)** care gestionează parametrii unui ECU
 (*Electronic Control Unit*, calculatorul unei mașini). Un al doilea tab analizează date de telemetrie.
 
@@ -399,6 +401,13 @@ Celelalte fișiere testează regulile fiecărui tip, adăugarea, editarea, șter
 
 `[DataTestMethod]` cu `[DataRow(...)]` rulează același test cu mai multe seturi de date.
 `[TestInitialize]` rulează înaintea fiecărui test, deci testele nu se influențează între ele.
+
+**Testele rulează automat** la fiecare push, cu GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)):
+
+| Job | Ce face | De ce |
+|---|---|---|
+| Logic tests (Linux) | rulează testele logicii pe Ubuntu | dovedește că `TelemetryCore` nu depinde de Windows |
+| Build and test (Windows) | compilează toată soluția, cu avertismentele tratate ca erori, și rulează testele | prinde și greșelile din interfață |
 
 ## 14. Tabul Telemetry
 

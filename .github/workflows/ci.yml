@@ -1,0 +1,55 @@
+# CI: at every push and pull request, build the solution and run the tests.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push cancels the run that is still going for the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The logic (TelemetryCore) targets plain net8.0, so its tests also run on Linux.
+  # If someone adds Windows-only code to the logic, this job fails.
+  core-linux:
+    name: Logic tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Run the tests
+        run: dotnet test TelemetryCore.Tests --logger "trx;LogFileName=results.trx"
+      - name: Keep the test report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-linux
+          path: TelemetryCore.Tests/TestResults/
+
+  # The whole solution, including the Windows Forms app, which needs Windows.
+  full-windows:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Build (warnings are errors)
+        run: dotnet build --configuration Release -warnaserror
+      - name: Run the tests
+        run: dotnet test --configuration Release --no-build --logger "trx;LogFileName=results.trx"
+      - name: Keep the test report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-windows
+          path: '**/TestResults/'
