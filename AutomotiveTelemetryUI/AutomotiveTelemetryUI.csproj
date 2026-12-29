@@ -2,19 +2,19 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net472</TargetFramework>
+    <!-- "-windows": Windows Forms exists only on Windows.
+         "10.0.19041.0" (Windows 10, version 2004): the chart library SkiaSharp has its .NET 8 build only for it. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <RootNamespace>AutomotiveTelemetryUI</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
-    <!-- LiveCharts.WinForms hosts a WPF chart, so the WPF assemblies are needed too. -->
-    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="LiveCharts.WinForms" Version="0.9.7.1" />
+    <ProjectReference Include="..\TelemetryCore\TelemetryCore.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\TelemetryCore\TelemetryCore.csproj" />
+    <PackageReference Include="ScottPlot.WinForms" Version="5.1.59" />
   </ItemGroup>
 
 </Project>

@@ -21,7 +21,7 @@ namespace AutomotiveTelemetryUI
             this.btnLoadCsv = new System.Windows.Forms.Button();
             this.btnAnalyze = new System.Windows.Forms.Button();
             this.telemetryGrid = new System.Windows.Forms.DataGridView();
-            this.chart = new LiveCharts.WinForms.CartesianChart();
+            this.chart = new ScottPlot.WinForms.FormsPlot();
             this.buttonsPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.telemetryGrid)).BeginInit();
             this.SuspendLayout();
@@ -100,6 +100,6 @@ namespace AutomotiveTelemetryUI
         private System.Windows.Forms.Button btnLoadCsv;
         private System.Windows.Forms.Button btnAnalyze;
         private System.Windows.Forms.DataGridView telemetryGrid;
-        private LiveCharts.WinForms.CartesianChart chart;
+        private ScottPlot.WinForms.FormsPlot chart;
     }
 }

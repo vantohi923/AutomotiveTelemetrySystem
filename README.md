@@ -1,6 +1,6 @@
 # ECU Parameter Manager & Automotive Telemetry
 
-Aplicație desktop **C# / .NET Framework 4.7.2 (Windows Forms)** care gestionează parametrii unui ECU
+Aplicație desktop **C# / .NET 8 (Windows Forms)** care gestionează parametrii unui ECU
 (*Electronic Control Unit*, calculatorul unei mașini). Un al doilea tab analizează date de telemetrie.
 
 Utilizatorul poate:
@@ -28,17 +28,19 @@ Utilizatorul poate:
 14. [Tabul Telemetry](#14-tabul-telemetry)
 15. [Întrebări de interviu](#15-întrebări-de-interviu)
 16. [Limitări și ce aș adăuga](#16-limitări-și-ce-aș-adăuga)
+17. [Migrarea de pe .NET Framework pe .NET 8](#17-migrarea-de-pe-net-framework-pe-net-8)
 
 ## 1. Cum pornesc proiectul
 
-Ai nevoie de Windows și Visual Studio 2022, cu workload-ul *.NET desktop development*.
+Ai nevoie de Windows 10 (versiunea 2004 sau mai nouă) și Visual Studio 2022 (17.8 sau mai nou), cu workload-ul
+*.NET desktop development*. Acesta instalează și .NET 8 SDK.
 
 1. Deschide `AutomotiveTelemetrySystem.sln`.
 2. Click dreapta pe `AutomotiveTelemetryUI` → **Set as Startup Project**.
 3. Apasă **F5**. Pachetele NuGet se descarcă singure la prima compilare.
 4. Pentru teste: meniul **Test → Run All Tests**.
 
-Din terminal, cu .NET SDK instalat:
+Din terminal, cu .NET 8 SDK (sau mai nou) instalat:
 
 ```powershell
 dotnet build
@@ -410,7 +412,8 @@ Regulile sunt verificate în această ordine:
 | distanța < 15 m și viteza > 50 km/h | `Warning` |
 | altfel | `Safe` |
 
-Graficul este desenat cu biblioteca `LiveCharts`.
+Graficul este desenat cu biblioteca `ScottPlot`. Prima variantă folosea `LiveCharts` 0.9, scrisă doar pentru
+.NET Framework; la trecerea pe .NET 8 am înlocuit-o (vezi secțiunea 17).
 
 ## 15. Întrebări de interviu
 
@@ -446,7 +449,8 @@ Apelează automat `Dispose()` la final, chiar dacă apare o excepție, și elibe
 
 **Care e diferența dintre .NET Framework și .NET (Core)?**
 .NET Framework rulează doar pe Windows, iar 4.8.1 este ultima versiune. .NET 5+ este varianta modernă, care merge și
-pe Linux și macOS. Proiectul folosește .NET Framework 4.7.2.
+pe Linux și macOS. Proiectul a pornit pe .NET Framework 4.7.2 și l-am mutat pe .NET 8 (secțiunea 17). Logica,
+`TelemetryCore`, țintește `net8.0` simplu, deci rulează și pe Linux; doar interfața are nevoie de Windows.
 
 ## 16. Limitări și ce aș adăuga
 
@@ -458,3 +462,28 @@ pe Linux și macOS. Proiectul folosește .NET Framework 4.7.2.
 
 **Exerciții bune înainte de interviu:** adaugă tipul `Double` urmând pașii din secțiunea 10, apoi scrie
 `JsonParameterRepository`, care implementează `IParameterRepository`.
+
+## 17. Migrarea de pe .NET Framework pe .NET 8
+
+Proiectul a fost scris pe .NET Framework 4.7.2. L-am mutat pe .NET 8, pentru că .NET Framework nu mai primește
+funcții noi și rulează doar pe Windows.
+
+| Proiect | Înainte | Acum | De ce |
+|---|---|---|---|
+| `TelemetryCore` | `net472` | `net8.0` | logica nu are interfață, deci nu are nevoie de Windows |
+| `TelemetryCore.Tests` | `net472`, MSTest 2 | `net8.0`, MSTest 3 | testele logicii rulează și pe Linux |
+| `AutomotiveTelemetryUI` | `net472` | `net8.0-windows10.0.19041.0` | Windows Forms există doar pe Windows |
+
+**Ce a mers fără nicio schimbare:** tot codul din `TelemetryCore` și toate cele 69 de teste. Separarea logicii de
+interfață a făcut migrarea mică.
+
+**Ce n-a mers:** biblioteca de grafice `LiveCharts` 0.9 există doar pentru .NET Framework. Se compila pe .NET 8, dar cu
+avertismentul `NU1701` („pachetul poate să nu fie compatibil”). Am înlocuit-o cu `ScottPlot` 5, care suportă .NET 8.
+
+**A doua problemă:** și `ScottPlot` dădea `NU1701`, din cauza unei dependențe, `SkiaSharp.Views.WindowsForms`. Am
+căutat în pachet: varianta lui pentru .NET 8 cere Windows 10, versiunea 19041 (`net8.0-windows10.0.19041.0`).
+Proiectul cerea doar `net8.0-windows`, adică „orice Windows”, așa că NuGet alegea varianta veche, pentru .NET Framework.
+Soluția corectă a fost să schimb ținta proiectului, nu să ascund avertismentul. Acum compilarea are 0 avertismente.
+
+**De ce .NET 8 și nu .NET 10?** Visual Studio 2022 deschide proiecte .NET 8, dar nu .NET 10 (pentru acesta e nevoie
+de Visual Studio 2026). Trecerea la .NET 10 înseamnă schimbarea unui singur rând, `<TargetFramework>`, în fiecare proiect.

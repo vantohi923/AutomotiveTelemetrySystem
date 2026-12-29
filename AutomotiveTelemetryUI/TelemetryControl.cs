@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using LiveCharts;
-using LiveCharts.Wpf;
 using TelemetryCore;
 
 namespace AutomotiveTelemetryUI
@@ -25,9 +23,8 @@ namespace AutomotiveTelemetryUI
             base.OnLoad(e);
             if (DesignMode) return;
 
-            chart.AxisX.Add(new Axis { Title = "Time (seconds)" });
-            chart.AxisY.Add(new Axis { Title = "Distance / Speed", LabelFormatter = value => value.ToString("N1") });
-            chart.LegendLocation = LegendLocation.Right;
+            chart.Plot.XLabel("Time (seconds)");
+            chart.Plot.YLabel("Distance / Speed");
 
             _telemetryData = new List<SensorTelemetry>
             {
@@ -46,20 +43,18 @@ namespace AutomotiveTelemetryUI
             _telemetryData = _processor.ProcessRawData(_telemetryData);
             telemetryGrid.Refresh();
 
-            chart.AxisX[0].Labels = _telemetryData.Select(x => x.TimestampSeconds.ToString()).ToList();
-            chart.Series = new SeriesCollection
-            {
-                new LineSeries
-                {
-                    Title = "Speed (km/h)",
-                    Values = new ChartValues<double>(_telemetryData.Select(x => x.SpeedKmph))
-                },
-                new LineSeries
-                {
-                    Title = "Distance (m)",
-                    Values = new ChartValues<double>(_telemetryData.Select(x => x.DistanceMeters))
-                }
-            };
+            double[] times = _telemetryData.Select(x => (double)x.TimestampSeconds).ToArray();
+
+            chart.Plot.Clear();
+            var speed = chart.Plot.Add.Scatter(times, _telemetryData.Select(x => x.SpeedKmph).ToArray());
+            speed.LegendText = "Speed (km/h)";
+            var distance = chart.Plot.Add.Scatter(times, _telemetryData.Select(x => x.DistanceMeters).ToArray());
+            distance.LegendText = "Distance (m)";
+            chart.Plot.ShowLegend(ScottPlot.Edge.Right);   // next to the chart, so it never covers a line
+            chart.Plot.Axes.AutoScale();
+            // The time is in whole seconds, so the axis shows one tick per second (not 1.2, 1.4...).
+            chart.Plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericFixedInterval(1);
+            chart.Refresh();
         }
 
         private void btnLoadCsv_Click(object sender, EventArgs e)
@@ -73,7 +68,8 @@ namespace AutomotiveTelemetryUI
                 {
                     _telemetryData = CsvTelemetryReader.ParseCsv(File.ReadAllText(dialog.FileName));
                     telemetryGrid.DataSource = _telemetryData;
-                    chart.Series = new SeriesCollection();
+                    chart.Plot.Clear();
+                    chart.Refresh();
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException
                     || ex is FormatException || ex is OverflowException || ex is ArgumentException)
